@@ -20,6 +20,7 @@ This sets up the free database, logins and file storage for UVfIN. It takes abou
    - `005_search_path.sql`
    - `006_designation.sql`, `007_sheet_columns.sql`
    - `008_investor_portal.sql` (investor sign-ins; also see [INVESTOR_PORTAL.md](INVESTOR_PORTAL.md) for the email setup)
+   - `009_investor_email_check.sql`
 
 Each script runs once. If a script fails, stop and read the error. Don't run the next one until it succeeds.
 

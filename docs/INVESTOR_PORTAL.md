@@ -18,6 +18,10 @@ Supabase → **SQL Editor** → **New query** → paste all of `supabase/migrati
 → **Run**. It's safe to run again. Investors who already have an email are given a sign-in
 (with no password yet) straight away.
 
+Then run `supabase/migrations/009_investor_email_check.sql` the same way. It lets the
+"Set your password" page tell someone their email is **not listed as an investor**
+(note: this means the page reveals whether an email is on the investor list).
+
 ### 2. Let Supabase send emails to investors
 
 The code an investor gets by email is sent by Supabase. Supabase's built-in sender only
@@ -76,6 +80,14 @@ the investor sees, plus a **Portal sign-in** card:
 - Changing an investor's email moves their sign-in to the new email.
 
 **Forgotten password (investor):** they use **Set your password** again.
+
+**Messages on "Set your password":**
+
+| Message | What to do |
+|---|---|
+| This email is not listed as an investor | Add the email on the investor (Investors → Edit), or check it's typed the same |
+| Setup problem (error: …) | The email sender isn't working. Check SMTP Settings in Supabase; the error code shows why |
+| Too many codes were requested | Wait a few minutes (Supabase's email rate limit) |
 
 ## Who can see what
 

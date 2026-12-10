@@ -162,6 +162,11 @@ try {
   const fr = (await as(MGR,'authenticated',`insert into investors(full_name, email) values ('Fran', 'fran@mail.com') returning id`)).rows[0].id
   await as(MGR,'authenticated',`update investors set email=null where id=$1`,[fr])
   ;(await c.query(`select count(*)::int n from auth.users where lower(email)='fran@mail.com'`)).rows[0].n===0 ? ok('clearing the email deletes an unused sign-in') : bad('unused login kept')
+  const reg = async (e) => (await as(null,'anon',`select investor_email_registered($1) r`,[e])).rows[0].r
+  ;(await reg(' Dave.New@mail.com '))===false && (await reg('bob2@x.com'))===false ? ok('removed / unknown emails are not listed') : bad('listed check removed')
+  const gid = (await as(MGR,'authenticated',`insert into investors(full_name, email) values ('Gina', 'gina@mail.com') returning id`)).rows[0].id
+  ;(await reg('GINA@mail.com '))===true && (await reg('director@company.com'))===false ? ok('anon can check if an email is a listed investor (staff emails are not)') : bad('listed check')
+  await expectFail('anon reads investor_accounts', ()=>as(null,'anon',`select * from investor_accounts`))
   await expectFail('investor calls internal helper', ()=>as(BOB,'authenticated',`select _create_auth_user('x@y.com','x')`))
   await expectFail('manager calls internal helper', ()=>as(MGR,'authenticated',`select ensure_investor_login($1)`,[dave]))
 } catch (e) { bad('harness', e.message) }
