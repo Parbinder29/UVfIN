@@ -16,6 +16,9 @@
 --   Director         → role 'director',        designation 'Director'
 --   Investor         → role 'director',        designation 'Investor'
 -- View-only users can see ALL figures, including every investor's contributions.
+-- To let an investor see ONLY their own money, don't add them here: enter their
+-- email on the investor in the app and they set their own password
+-- (docs/INVESTOR_PORTAL.md).
 --
 -- Needs migration 006_designation.sql to have been run once.
 --

@@ -33,12 +33,31 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   }
 })
 
-/** For pages: signed in with a profile, otherwise redirect. */
+/**
+ * The investor linked to the signed-in login, if any. Investor logins have no
+ * profile, so they can never pass requireUser(). Null before migration 008.
+ */
+export const getMyInvestorId = cache(async (): Promise<string | null> => {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('my_investor_id')
+  return error ? null : ((data as string | null) ?? null)
+})
+
+/** For staff pages: signed in with a profile, otherwise redirect. Investors go to their portal. */
 export async function requireUser() {
   const user = await getCurrentUser()
   if (!user) redirect('/login')
-  if (!user.profile) redirect('/no-access')
+  if (!user.profile) redirect((await getMyInvestorId()) ? '/portal' : '/no-access')
   return { ...user, profile: user.profile }
+}
+
+/** For the investor portal: signed in as an investor, otherwise redirect. Staff go to the dashboard. */
+export async function requireInvestor() {
+  const user = await getCurrentUser()
+  if (!user) redirect('/login')
+  if (user.profile) redirect('/dashboard')
+  if (!(await getMyInvestorId())) redirect('/no-access')
+  return user
 }
 
 /**
@@ -63,6 +82,14 @@ export async function requireManager() {
   if (!user?.profile) throw new AuthError('You are not signed in.')
   if (user.profile.role !== 'finance_manager') throw new AuthError('Only finance managers can make changes.')
   return { ...user, profile: user.profile }
+}
+
+/** For actions on your own account (e.g. changing your password): staff or investor. */
+export async function requireSignedIn() {
+  const user = await getCurrentUser()
+  if (!user) throw new AuthError('You are not signed in.')
+  if (!user.profile && !(await getMyInvestorId())) throw new AuthError('Your account has no access.')
+  return user
 }
 
 /** For server actions that only read (e.g. CSV export). */

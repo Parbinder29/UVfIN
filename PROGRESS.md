@@ -9,8 +9,10 @@
 - [x] Phase 7: Polish (dark mode, mobile nav, skeletons, empty/error states, a11y labels, security headers)
 - [x] Phase 8: Docs (README, SECURITY, SUPABASE_SETUP, DEPLOY_VERCEL, BACKUP)
 
+- [x] Investor portal (008): investor sign-ins, self-service password with emailed code, interest (12% p.a. compounded monthly), growth figures and charts for managers and investors
+
 ## Verification
 - `npm run lint` and `npm run build`: pass.
-- `supabase/tests`: 33 database checks pass (director writes rejected, no hard deletes, audit user correct, anon sees nothing, and more).
+- `supabase/tests`: 77 database checks pass (director writes rejected, no hard deletes, audit user correct, anon sees nothing, investors see only their own figures, investor sign-ins can't take over staff accounts, and more).
 - Browser run against a local Postgres + PostgREST stand-in: manager add/edit/delete/search/export, director read-only on every page, totals match records, investment time and zone correct, mobile and dark mode render.
 - Not yet run against a real Supabase project (attachment upload to Storage needs one).
