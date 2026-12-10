@@ -19,7 +19,7 @@ Supabase → **SQL Editor** → **New query** → paste all of `supabase/migrati
 (with no password yet) straight away.
 
 Then run `supabase/migrations/009_investor_email_check.sql` the same way. It lets the
-"Set your password" page tell someone their email is **not listed as an investor**
+"Create your password" page tell someone their email is **not listed as an investor**
 (note: this means the page reveals whether an email is on the investor list).
 
 ### 2. Let Supabase send emails to investors
@@ -42,7 +42,7 @@ Replace the body with:
 
 ```html
 <h2>Your UVfIN code</h2>
-<p>Enter this code on the "Set your password" page:</p>
+<p>Enter this code on the "Create your password" page:</p>
 <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
 <p>It expires in 1 hour. If you didn't ask for it, ignore this email.</p>
 ```
@@ -59,8 +59,9 @@ already have a sign-in.
 their **email** and check the interest rate (12% by default). That's all. Then tell the
 investor:
 
-> Go to the UVfIN sign-in page, click **Set your password**, enter this email, and type in
-> the code we email you.
+> Go to the UVfIN sign-in page, choose **Investor**, click **Create your password**, enter
+> this email, and type in the code we email you. After that, sign in as **Investor** with
+> your email and password.
 
 **Every month:** record each contribution as before (Investments → Add contribution). The
 investor's portal updates straight away.
@@ -79,9 +80,9 @@ the investor sees, plus a **Portal sign-in** card:
 - **Remove sign-in**: ends their access straight away. Their contributions are kept.
 - Changing an investor's email moves their sign-in to the new email.
 
-**Forgotten password (investor):** they use **Set your password** again.
+**Forgotten password (investor):** they use **Create your password** again.
 
-**Messages on "Set your password":**
+**Messages on "Create your password":**
 
 | Message | What to do |
 |---|---|

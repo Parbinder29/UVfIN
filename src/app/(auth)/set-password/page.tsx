@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Logo } from '@/components/layout/Wordmark'
 import { SetPasswordForm } from './SetPasswordForm'
 
-export const metadata = { title: 'Set your password · UVfIN' }
+export const metadata = { title: 'Create your password · UVfIN' }
 
 export default function SetPasswordPage() {
   return (
@@ -14,15 +14,15 @@ export default function SetPasswordPage() {
             <Logo />
           </CardTitle>
           <CardDescription>
-            Investors: set your password, or choose a new one if you forgot it. Use the email UVIN Group has on file for you.
+            Investors: create your password, or choose a new one if you forgot it. Use the email UVIN Group has on file for you.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <SetPasswordForm />
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Already have a password?{' '}
-            <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
-              Sign in
+            <Link href="/login?as=investor" className="font-medium text-foreground underline-offset-4 hover:underline">
+              Sign in as investor
             </Link>
           </p>
         </CardContent>
