@@ -59,8 +59,8 @@ export function InvestorLoginCard({
           <span className="truncate">{loginEmail}</span>
         </p>
         <p className="text-xs text-muted-foreground">
-          Ask {investorName} to open <span className="font-medium text-foreground">Set your password</span> on the sign-in
-          page and use this email. They get a code there.
+          Ask {investorName} to choose <span className="font-medium text-foreground">Investor</span> on the sign-in page,
+          click <span className="font-medium text-foreground">Create your password</span> and use this email. They get a code there.
         </p>
       </div>
     )

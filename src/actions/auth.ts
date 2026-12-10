@@ -25,8 +25,10 @@ export async function login(input: unknown): Promise<ActionResult> {
     // Supabase unreachable) is a setup problem, the same for every account.
     return { ok: false, error: 'Sign-in is not working right now because of a setup problem. Please tell the administrator.' }
   }
-  // Fixed destination: no user-controlled redirect target, so no open redirect.
-  redirect('/dashboard')
+  // Fixed destinations: no user-controlled redirect target, so no open redirect.
+  // Investors (a sign-in linked to an investor) go to their portal, staff to the dashboard.
+  const { data: investorId } = await supabase.rpc('my_investor_id')
+  redirect(investorId ? '/portal' : '/dashboard')
 }
 
 export async function logout() {

@@ -12,7 +12,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input'
 import { loginSchema, type LoginInput } from '@/lib/validators'
 
-export function LoginForm() {
+export function LoginForm({ audience = 'staff' }: { audience?: 'investor' | 'staff' }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const form = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } })
@@ -45,7 +45,7 @@ export function LoginForm() {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input type="email" autoComplete="username" placeholder="you@uvingroup.com" {...field} />
+                <Input type="email" autoComplete="username" placeholder={audience === 'investor' ? 'The email UVIN Group has for you' : 'you@uvingroup.com'} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -66,7 +66,7 @@ export function LoginForm() {
         />
         <Button type="submit" className="w-full" disabled={pending}>
           {pending && <Loader2 className="animate-spin" />}
-          {pending ? 'Signing in…' : 'Sign in'}
+          {pending ? 'Signing in…' : audience === 'investor' ? 'Sign in as investor' : 'Sign in'}
         </Button>
       </form>
     </Form>
