@@ -39,7 +39,7 @@ export function SignInChooser({ initial }: { initial: Audience }) {
         ))}
       </div>
 
-      <LoginForm key={audience} audience={audience} />
+      <LoginForm audience={audience} />
 
       {audience === 'investor' ? (
         <div className="rounded-md border border-dashed p-3 text-center text-sm">
