@@ -73,6 +73,13 @@ export const investorSchema = z.object({
     .transform((v) => (v ? v : null)),
   notes: optionalText(1000),
   is_active: z.boolean().default(true),
+  /** % per year, compounded monthly. */
+  interest_rate: z.coerce
+    .number({ invalid_type_error: 'Enter a rate' })
+    .min(0, 'Rate cannot be negative')
+    .max(100, 'Rate must be at most 100%')
+    .multipleOf(0.01, 'Use at most 2 decimals')
+    .default(12),
 })
 
 export const investmentSchema = z.object({
@@ -127,9 +134,38 @@ export const changePasswordSchema = z
   .refine((v) => v.next === v.confirm, { path: ['confirm'], message: 'The passwords do not match' })
   .refine((v) => v.next !== v.current, { path: ['next'], message: 'Choose a password different from the current one' })
 
+/** A new password that meets PASSWORD_RULES (the database checks the same rules). */
+const newPassword = z
+  .string()
+  .max(72, 'Use at most 72 characters')
+  .refine((s) => PASSWORD_RULES.every((r) => r.test(s)), 'The password does not meet all the rules below')
+
+/** A Finance Manager creating an investor's sign-in, or setting a new password for it. */
+export const investorLoginSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
+  password: newPassword,
+})
+
+/** Investor self-service, step 1: where to send the code. */
+export const passwordCodeRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
+})
+
+/** Investor self-service, step 2: the emailed code and the new password. */
+export const setPasswordWithCodeSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
+    code: z.string().trim().regex(/^\d{6,10}$/, 'Enter the code from the email (numbers only)'),
+    password: newPassword,
+    confirm: z.string(),
+  })
+  .refine((v) => v.password === v.confirm, { path: ['confirm'], message: 'The passwords do not match' })
+
 export type ExpenseInput = z.input<typeof expenseSchema>
 export type EarningInput = z.input<typeof earningSchema>
 export type InvestorInput = z.input<typeof investorSchema>
 export type InvestmentInput = z.input<typeof investmentSchema>
 export type LoginInput = z.input<typeof loginSchema>
 export type ChangePasswordInput = z.input<typeof changePasswordSchema>
+export type InvestorLoginInput = z.input<typeof investorLoginSchema>
+export type SetPasswordWithCodeInput = z.input<typeof setPasswordWithCodeSchema>

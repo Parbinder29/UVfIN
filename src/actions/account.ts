@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { requireReader } from '@/lib/auth'
+import { requireSignedIn } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { changePasswordSchema } from '@/lib/validators'
 import type { ActionResult } from '@/types'
@@ -14,7 +14,7 @@ import { caught, validationError } from './_shared'
  */
 export async function changePassword(input: unknown): Promise<ActionResult> {
   try {
-    const user = await requireReader()
+    const user = await requireSignedIn()
     const parsed = changePasswordSchema.safeParse(input)
     if (!parsed.success) return validationError(parsed.error)
     if (!user.email) return { ok: false, error: 'Your account has no email address. Ask the administrator.' }

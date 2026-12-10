@@ -9,20 +9,20 @@ import { saveInvestor } from '@/actions/investors'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { investorSchema } from '@/lib/validators'
 import type { InvestorSummary } from '@/types'
 
-type Values = { full_name: string; email: string; phone: string; notes: string; is_active: boolean }
+type Values = { full_name: string; email: string; phone: string; notes: string; is_active: boolean; interest_rate: number | string }
 
 export function InvestorFormDialog({
   investor,
   open,
   onOpenChange,
 }: {
-  investor?: Pick<InvestorSummary, 'id' | 'full_name' | 'email' | 'phone' | 'notes' | 'is_active'>
+  investor?: Pick<InvestorSummary, 'id' | 'full_name' | 'email' | 'phone' | 'notes' | 'is_active' | 'interest_rate'>
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -33,6 +33,7 @@ export function InvestorFormDialog({
     phone: investor?.phone ?? '',
     notes: investor?.notes ?? '',
     is_active: investor?.is_active ?? true,
+    interest_rate: investor?.interest_rate ?? 12,
   }
   const form = useForm<Values>({ resolver: zodResolver(investorSchema) as unknown as Resolver<Values>, defaultValues: defaults })
 
@@ -103,6 +104,20 @@ export function InvestorFormDialog({
                 )}
               />
             </div>
+            <FormField
+              control={form.control}
+              name="interest_rate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Interest rate (% per year) *</FormLabel>
+                  <FormControl>
+                    <Input type="number" inputMode="decimal" min={0} max={100} step="0.01" className="max-w-32" {...field} />
+                  </FormControl>
+                  <FormDescription>Compounded monthly on each contribution. Shown to the investor in their portal.</FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="notes"

@@ -48,6 +48,20 @@ export interface InvestorSummary {
   total_invested: number
   contribution_count: number
   last_invested_at: string | null
+  /** % per year, compounded monthly. 12 until migration 008 is run. */
+  interest_rate: number
+  /** The investor's portal sign-in, if one was created. */
+  login_email: string | null
+}
+
+/** What a signed-in investor sees about themselves (from investor_portal()). */
+export interface InvestorPortalData {
+  id: string
+  full_name: string
+  interest_rate: number
+  is_active: boolean
+  since: string
+  contributions: { id: string; amount: number; invested_at: string; payment_method: string | null; reference_no: string | null }[]
 }
 
 export interface Investment {

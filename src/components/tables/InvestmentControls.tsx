@@ -75,7 +75,7 @@ export function AddInvestorButton() {
   )
 }
 
-type InvestorFields = Pick<InvestorSummary, 'id' | 'full_name' | 'email' | 'phone' | 'notes' | 'is_active'>
+type InvestorFields = Pick<InvestorSummary, 'id' | 'full_name' | 'email' | 'phone' | 'notes' | 'is_active' | 'interest_rate'>
 
 export function InvestorRowActions({ investor }: { investor: InvestorFields }) {
   const [editOpen, setEditOpen] = useState(false)

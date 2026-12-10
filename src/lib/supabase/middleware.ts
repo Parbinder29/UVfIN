@@ -2,7 +2,8 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSupabaseEnv, hasSupabaseEnv } from '@/lib/env'
 
-const PUBLIC_PATHS = ['/login']
+// /set-password is where investors prove their email with a code and choose a password.
+const PUBLIC_PATHS = ['/login', '/set-password']
 
 // Shown instead of a bare "Internal Server Error" when a deployment (usually a
 // Vercel Preview) was built without the Supabase settings.

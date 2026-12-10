@@ -5,7 +5,7 @@ import { endOfDayExclusiveInTz, startOfDayInTz } from '@/lib/dates'
 import { TIMEZONE } from '@/lib/env'
 import { ledgerSortColumn, type LedgerConfig, type LedgerRow } from '@/lib/ledger'
 import type { ListFilters } from '@/lib/list-params'
-import type { AuditEntry, Investment, InvestorSummary, Profile } from '@/types'
+import type { AuditEntry, Investment, InvestorPortalData, InvestorSummary, Profile } from '@/types'
 
 type Paging = { page: number } | { exportAll: true }
 
@@ -128,34 +128,70 @@ export async function getInvestments(f: ListFilters, paging: Paging) {
   }
 }
 
-export async function getInvestorSummaries(opts: { activeOnly?: boolean } = {}) {
-  const supabase = await createClient()
-  let query = supabase
-    .from('investor_summary')
-    .select('id, full_name, email, phone, notes, is_active, created_by, created_at, total_invested, contribution_count, last_invested_at')
-    .order('full_name')
-    .limit(1000)
-  if (opts.activeOnly) query = query.eq('is_active', true)
-  const { data, error } = await query
-  if (error) throw new Error('Could not load investors.')
-  return (data ?? []).map((r) => ({
-    ...r,
+const INVESTOR_COLS = 'id, full_name, email, phone, notes, is_active, created_by, created_at, total_invested, contribution_count, last_invested_at'
+// interest_rate and login_email arrive with migration 008.
+const INVESTOR_COLS_008 = `${INVESTOR_COLS}, interest_rate, login_email`
+
+function toInvestorSummary(r: Record<string, unknown>): InvestorSummary {
+  return {
+    ...(r as unknown as InvestorSummary),
     total_invested: Number(r.total_invested),
     contribution_count: Number(r.contribution_count),
-  })) as InvestorSummary[]
+    interest_rate: r.interest_rate == null ? 12 : Number(r.interest_rate),
+    login_email: (r.login_email as string | null | undefined) ?? null,
+  }
+}
+
+/** Runs the query with the 008 columns, and again without them if 008 hasn't been run yet. */
+async function selectInvestors<T>(run: (cols: string) => PromiseLike<{ data: T; error: { code?: string } | null }>) {
+  const first = await run(INVESTOR_COLS_008)
+  return first.error?.code === '42703' ? run(INVESTOR_COLS) : first
+}
+
+export async function getInvestorSummaries(opts: { activeOnly?: boolean } = {}) {
+  const supabase = await createClient()
+  const { data, error } = await selectInvestors((cols) => {
+    let query = supabase.from('investor_summary').select(cols).order('full_name').limit(1000)
+    if (opts.activeOnly) query = query.eq('is_active', true)
+    return query
+  })
+  if (error) throw new Error('Could not load investors.')
+  return ((data ?? []) as unknown as Record<string, unknown>[]).map(toInvestorSummary)
 }
 
 export async function getInvestorSummary(id: string) {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('investor_summary')
-    .select('id, full_name, email, phone, notes, is_active, created_by, created_at, total_invested, contribution_count, last_invested_at')
-    .eq('id', id)
-    .maybeSingle()
+  const { data, error } = await selectInvestors((cols) => supabase.from('investor_summary').select(cols).eq('id', id).maybeSingle())
   if (error) throw new Error('Could not load investor.')
-  return data
-    ? ({ ...data, total_invested: Number(data.total_invested), contribution_count: Number(data.contribution_count) } as InvestorSummary)
-    : null
+  return data ? toInvestorSummary(data as unknown as Record<string, unknown>) : null
+}
+
+/** Every live contribution of one investor (for the growth figures), oldest first. */
+export async function getInvestorContributions(investorId: string) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('investments')
+    .select('id, amount, invested_at')
+    .eq('investor_id', investorId)
+    .eq('is_deleted', false)
+    .order('invested_at')
+    .limit(5000)
+  if (error) throw new Error('Could not load contributions.')
+  return (data ?? []).map((r) => ({ ...r, amount: Number(r.amount) }))
+}
+
+/** The signed-in investor's own record and contributions, or null for anyone else. */
+export async function getInvestorPortal(): Promise<InvestorPortalData | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('investor_portal')
+  if (error) throw new Error('Could not load your investments.')
+  if (!data) return null
+  const d = data as InvestorPortalData
+  return {
+    ...d,
+    interest_rate: Number(d.interest_rate),
+    contributions: d.contributions.map((c) => ({ ...c, amount: Number(c.amount) })),
+  }
 }
 
 // ---------------------------------------------------------------- audit log
@@ -264,4 +300,20 @@ export async function getRecentActivity(): Promise<ActivityItem[]> {
     ...(iv.data ?? []).map((r) => ({ id: r.id, section: 'investments' as const, date: r.invested_at, label: names[r.investor_id] ?? 'Investor', detail: 'Investment', amount: Number(r.amount), created_by: r.created_by, created_at: r.created_at })),
   ]
   return items.sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10)
+}
+
+export type InvestorLoginStatus = {
+  login_email: string | null
+  has_password: boolean
+  last_sign_in_at: string | null
+  /** The investor's email already belongs to another account, so no sign-in was made. */
+  email_taken: boolean
+}
+
+/** The investor's portal sign-in, for the investor page. Null before migration 008. */
+export async function getInvestorLoginStatus(investorId: string): Promise<InvestorLoginStatus | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('investor_login_status', { p_investor: investorId })
+  if (error || !data) return null
+  return data as InvestorLoginStatus
 }
