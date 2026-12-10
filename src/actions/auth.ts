@@ -35,29 +35,44 @@ export async function logout() {
   redirect('/login')
 }
 
-const CODE_SENT = 'If this email belongs to an investor, a code is on its way. It can take a minute; check spam too.'
+const CODE_SENT = 'We sent a code to your email. It can take a minute; check spam too.'
+const NOT_LISTED = 'This email is not listed as an investor. Please contact the administrator to add it.'
 
 /**
- * Investor self-service, step 1: email a sign-in code. Supabase only sends it
- * to an email that already has a sign-in, and a sign-in exists only for an
- * email a Finance Manager entered on an investor. The answer is the same
- * whether or not the email is known, so the form can't be used to find out
- * who is an investor.
+ * Investor self-service, step 1: email a sign-in code. Only emails a Finance
+ * Manager entered on an investor get one; anyone else is told their email is
+ * not listed.
  */
 export async function sendPasswordCode(input: unknown): Promise<ActionResult<string>> {
   const parsed = passwordCodeRequestSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: 'Enter a valid email address.' }
+  const { email } = parsed.data
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data.email, options: { shouldCreateUser: false } })
+
+  const { data: listed, error: checkError } = await supabase.rpc('investor_email_registered', { p_email: email })
+  if (checkError) {
+    console.error('Investor email check failed', { code: checkError.code })
+    if (checkError.code === 'PGRST202' || checkError.code === '42883') {
+      return { ok: false, error: 'Setup is not finished (database update 009 is missing). Please tell the administrator.' }
+    }
+    return { ok: false, error: 'Something went wrong. Please try again in a minute.' }
+  }
+  if (!listed) return { ok: false, error: NOT_LISTED }
+
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } })
   if (error) {
-    console.error('Password code failed', { code: error.code, status: error.status })
+    // Never log the email. The code and status are enough to find the cause.
+    console.error('Password code failed', { code: error.code, status: error.status, message: error.message })
     if (error.status === 429 || error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') {
       return { ok: false, error: 'Too many codes were requested. Please wait a few minutes and try again.' }
     }
-    // Unknown email: Supabase refuses because new sign-ups are not allowed here.
-    const unknownEmail = error.code === 'otp_disabled' || error.code === 'signup_disabled' || error.code === 'user_not_found'
-    if (!unknownEmail) {
-      return { ok: false, error: 'The code could not be sent because of a setup problem. Please tell the administrator.' }
+    if (error.code === 'otp_disabled' || error.code === 'signup_disabled' || error.code === 'user_not_found') {
+      return { ok: false, error: NOT_LISTED }
+    }
+    // Usually the email sender (SMTP) settings in Supabase. The code helps the administrator.
+    return {
+      ok: false,
+      error: `The code could not be sent because of a setup problem. Please tell the administrator (error: ${error.code ?? error.status ?? 'unknown'}).`,
     }
   }
   return { ok: true, data: CODE_SENT }
