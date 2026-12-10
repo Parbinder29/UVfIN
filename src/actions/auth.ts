@@ -66,7 +66,7 @@ export async function sendPasswordCode(input: unknown): Promise<ActionResult<str
     // Never log the email. The code and status are enough to find the cause.
     console.error('Password code failed', { code: error.code, status: error.status, message: error.message })
     if (error.status === 429 || error.code === 'over_email_send_rate_limit' || error.code === 'over_request_rate_limit') {
-      return { ok: false, error: 'Too many codes were requested. Please wait a few minutes and try again.' }
+      return { ok: false, error: 'A code was sent very recently. Please wait a minute, check your inbox and spam, then try again.' }
     }
     if (error.code === 'otp_disabled' || error.code === 'signup_disabled' || error.code === 'user_not_found') {
       return { ok: false, error: NOT_LISTED }
@@ -114,8 +114,12 @@ export async function setPasswordWithCode(input: unknown): Promise<ActionResult>
       // Already their password: they are signed in, so just continue.
       redirect('/portal')
     }
-    if (error.code === 'weak_password') return { ok: false, error: 'Supabase says this password is too weak. Try a longer one.' }
-    return { ok: false, error: 'Your password could not be saved right now. Please try again.' }
+    // The code is used up at this point, so a retry needs a new one.
+    await supabase.auth.signOut()
+    if (error.code === 'weak_password') {
+      return { ok: false, error: 'That password is too weak for Supabase. Click "Send a new code" and choose a longer one.' }
+    }
+    return { ok: false, error: 'Your password could not be saved. Click "Send a new code" and try again.' }
   }
   // Any older session on another device ends.
   await supabase.auth.signOut({ scope: 'others' })

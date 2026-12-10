@@ -167,6 +167,17 @@ try {
   const gid = (await as(MGR,'authenticated',`insert into investors(full_name, email) values ('Gina', 'gina@mail.com') returning id`)).rows[0].id
   ;(await reg('GINA@mail.com '))===true && (await reg('director@company.com'))===false ? ok('anon can check if an email is a listed investor (staff emails are not)') : bad('listed check')
   await expectFail('anon reads investor_accounts', ()=>as(null,'anon',`select * from investor_accounts`))
+  // Removed sign-in can be given back with the same email; reset can move the email
+  await as(MGR,'authenticated',`select remove_investor_login($1)`,[gid])
+  const back = (await as(MGR,'authenticated',`select create_investor_login($1,'gina@mail.com',$2) r`,[gid, PW])).rows[0].r
+  const gl = (await c.query(`select a.login_email, u.encrypted_password<>'' pw from investor_accounts a join auth.users u on u.id=a.user_id where a.investor_id=$1`,[gid])).rows[0]
+  back==='created' && gl?.login_email==='gina@mail.com' && gl.pw ? ok('removed sign-in can be created again with the same email') : bad('recreate', {back, gl})
+  const mv = (await as(MGR,'authenticated',`select create_investor_login($1,'gina.new@mail.com',$2) r`,[gid, PW])).rows[0].r
+  const gm = (await c.query(`select i.email ie, a.login_email le from investors i join investor_accounts a on a.investor_id=i.id where i.id=$1`,[gid])).rows[0]
+  mv==='reset' && gm.ie==='gina.new@mail.com' && gm.le==='gina.new@mail.com' ? ok('manager reset with a new email updates investor and sign-in') : bad('move on reset', {mv, gm})
+  const noemail = (await as(MGR,'authenticated',`insert into investors(full_name) values ('Hal') returning id`)).rows[0].id
+  const hs = (await as(MGR,'authenticated',`select investor_login_status($1) s`,[noemail])).rows[0].s
+  hs.login_email===null && hs.email_taken===false ? ok('investor without email: no sign-in, not flagged') : bad('no email status', hs)
   await expectFail('investor calls internal helper', ()=>as(BOB,'authenticated',`select _create_auth_user('x@y.com','x')`))
   await expectFail('manager calls internal helper', ()=>as(MGR,'authenticated',`select ensure_investor_login($1)`,[dave]))
 } catch (e) { bad('harness', e.message) }

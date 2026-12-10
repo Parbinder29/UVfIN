@@ -104,6 +104,9 @@ export function InvestorFormDialog({
                 )}
               />
             </div>
+            <p className="-mt-2 text-xs text-muted-foreground">
+              The email is also their portal sign-in: with it they can create their own password. Changing it moves their sign-in to the new email.
+            </p>
             <FormField
               control={form.control}
               name="interest_rate"
@@ -113,7 +116,7 @@ export function InvestorFormDialog({
                   <FormControl>
                     <Input type="number" inputMode="decimal" min={0} max={100} step="0.01" className="max-w-32" {...field} />
                   </FormControl>
-                  <FormDescription>Compounded monthly on each contribution. Shown to the investor in their portal.</FormDescription>
+                  <FormDescription>Compounded monthly on each contribution. Changing it recalculates all their contributions, past ones too.</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

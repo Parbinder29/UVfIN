@@ -49,6 +49,7 @@ export function InvestorLoginCard({
         <p className="text-xs text-muted-foreground">
           Last sign-in: {status.last_sign_in_at ? formatDateTime(status.last_sign_in_at) : 'never'}
         </p>
+        <EmailMismatch investorEmail={investorEmail} loginEmail={loginEmail} />
       </div>
     )
   } else if (loginEmail) {
@@ -62,6 +63,7 @@ export function InvestorLoginCard({
           Ask {investorName} to choose <span className="font-medium text-foreground">Investor</span> on the sign-in page,
           click <span className="font-medium text-foreground">Create your password</span> and use this email. They get a code there.
         </p>
+        <EmailMismatch investorEmail={investorEmail} loginEmail={loginEmail} />
       </div>
     )
   } else {
@@ -232,5 +234,15 @@ function LoginDialog({
         </Form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** The investor's email was changed to one that belongs to another account, so the sign-in kept the old one. */
+function EmailMismatch({ investorEmail, loginEmail }: { investorEmail: string | null; loginEmail: string | null }) {
+  if (!investorEmail || !loginEmail || investorEmail.trim().toLowerCase() === loginEmail) return null
+  return (
+    <p className="text-xs text-destructive">
+      The sign-in still uses {loginEmail}, because {investorEmail} already belongs to another account.
+    </p>
   )
 }

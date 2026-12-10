@@ -34,6 +34,9 @@ const FIELD_LABELS: Record<string, string> = {
   phone: 'Phone',
   notes: 'Notes',
   investor_id: 'Investor',
+  interest_rate: 'Interest rate (% a year)',
+  portal_login: 'Portal sign-in',
+  portal_password: 'Portal password',
 }
 
 const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v))
@@ -114,7 +117,9 @@ export function AuditTable({ rows, names, investorNames }: { rows: AuditEntry[];
         {rows.map((e) => {
           const isOpen = open.has(e.id)
           const d = (e.new_data ?? e.old_data ?? {}) as Record<string, unknown>
-          const summary = show(d.payee ?? d.client_name ?? d.full_name ?? (d.investor_id ? investorNames[String(d.investor_id)] : null) ?? d.category ?? d.source)
+          // Portal sign-in changes on an investor carry no name, so use the investor the row belongs to.
+          const ownInvestor = e.table_name === 'investors' && e.record_id ? investorNames[e.record_id] : null
+          const summary = show(d.payee ?? d.client_name ?? d.full_name ?? (d.investor_id ? investorNames[String(d.investor_id)] : null) ?? ownInvestor ?? d.category ?? d.source)
           return (
             <Fragment key={e.id}>
               <TableRow className={cn(isOpen && 'border-b-0 bg-muted/40')}>
